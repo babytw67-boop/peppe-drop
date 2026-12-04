@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Peppe Drop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101510;color:white;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:18px 0}
+.logo{font-size:62px}
+h1{margin:5px;color:#8cf58a}
+p{color:#b8c7b8}
+.balance{background:#202c20;border:1px solid #456b42;border-radius:18px;padding:18px;text-align:center;margin:15px 0}
+.coins{font-size:30px;font-weight:bold;color:#a5ff83;margin-top:8px}
+h2{font-size:20px;margin-top:28px}
+.cases{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.case{background:#202820;border:1px solid #394b38;border-radius:16px;padding:14px 8px;text-align:center}
+.pic{font-size:46px;margin:10px}
+button{background:#83e66e;border:0;border-radius:10px;padding:12px;color:#122010;font-weight:bold;width:100%;font-size:15px}
+button:disabled{opacity:.5}
+.small{font-size:13px;color:#c5d1c3}
+.result{margin-top:15px;text-align:center;padding:14px;background:#202820;border-radius:14px;display:none}
+.nav{display:flex;gap:8px;margin-top:20px}
+.nav button{background:#293629;color:white}
+footer{text-align:center;color:#829082;font-size:12px;margin:25px 0}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🐸</div>
+<h1>PEPPE DROP</h1>
+<p>Открывай кейсы. Собирай мемы!</p>
+</header>
+
+<div class="balance">
+<div>ТВОЙ БАЛАНС</div>
+<div class="coins">🪙 <span id="coins">1000</span></div>
+<p class="small">Только виртуальные монеты</p>
+</div>
+
+<h2>🎁 Выбери кейс</h2>
+<div class="cases">
+<div class="case">
+<div class="pic">🐸</div>
+<strong>Pepe Start</strong>
+<p class="small">Обычный кейс</p>
+<p>🪙 100</p>
+<button onclick="openCase(100)">Открыть</button>
+</div>
+<div class="case">
+<div class="pic">😎</div>
+<strong>Pepe Meme</strong>
+<p class="small">Мемный кейс</p>
+<p>🪙 250</p>
+<button onclick="openCase(250)">Открыть</button>
+</div>
+<div class="case">
+<div class="pic">👑</div>
+<strong>Pepe King</strong>
+<p class="small">Королевский кейс</p>
+<p>🪙 500</p>
+<button onclick="openCase(500)">Открыть</button>
+</div>
+<div class="case">
+<div class="pic">🚀</div>
+<strong>Space Pepe</strong>
+<p class="small">Космический кейс</p>
+<p>🪙 750</p>
+<button onclick="openCase(750)">Открыть</button>
+</div>
+</div>
+
+<div class="result" id="result"></div>
+
+<h2>🎁 Ежедневный бонус</h2>
+<div class="case">
+<p>Забирай 200 бесплатных монет каждый день!</p>
+<button id="bonus" onclick="dailyBonus()">Забрать бонус +200</button>
+</div>
+
+<h2>🏆 Мой профиль</h2>
+<div class="case">
+<p>Открыто кейсов: <strong id="opened">0</strong></p>
+<p>Собрано мемов: <strong id="collected">0</strong></p>
+<p>Последний мем: <strong id="last">Пока нет</strong></p>
+</div>
+
+<div class="nav">
+<button onclick="showInfo()">ℹ️ Правила</button>
+<button onclick="resetGame()">🔄 Сброс</button>
+</div>
+
+<footer>Peppe Drop · Фан-игра без денежных ставок и выплат</footer>
+
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+let coins=Number(localStorage.getItem('pd_coins') ?? 1000);
+let opened=Number(localStorage.getItem('pd_opened') ?? 0);
+let collected=Number(localStorage.getItem('pd_collected') ?? 0);
+let last=localStorage.getItem('pd_last') || 'Пока нет';
+let bonusDate=localStorage.getItem('pd_bonus') || '';
+
+const memes=[
+{name:'Pepe Classic',emoji:'🐸',chance:40},
+{name:'Pepe Cool',emoji:'😎',chance:30},
+{name:'Pepe Party',emoji:'🥳',chance:18},
+{name:'Pepe Diamond',emoji:'💎',chance:9},
+{name:'Pepe Legend',emoji:'👑',chance:3}
+];
+
+function save(){
+localStorage.setItem('pd_coins',coins);
+localStorage.setItem('pd_opened',opened);
+localStorage.setItem('pd_collected',collected);
+localStorage.setItem('pd_last',last);
+render();
+}
+
+function render(){
+document.getElementById('coins').textContent=coins;
+document.getElementById('opened').textContent=opened;
+document.getElementById('collected').textContent=collected;
+document.getElementById('last').textContent=last;
+document.getElementById('bonus').disabled=bonusDate===new Date().toDateString();
+document.getElementById('bonus').textContent=
+bonusDate===new Date().toDateString()?'Бонус уже получен':'Забрать бонус +200';
+}
+
+function openCase(price){
+if(coins<price){
+tg.showAlert('Не хватает монет! Забери ежедневный бонус.');
+return;
+}
+coins-=price;
+let roll=Math.random()*100;
+let sum=0;
+let meme=memes[memes.length-1];
+for(const m of memes){
+sum+=m.chance;
+if(roll<sum){meme=m;break;}
+}
+opened++;
+collected++;
+last=meme.emoji+' '+meme.name;
+save();
+const result=document.getElementById('result');
+result.style.display='block';
+result.innerHTML='<div style="font-size:55px">'+meme.emoji+
+'</div><h2>Ты получил '+meme.name+'!</h2><p>Кейс открыт!</p>';
+tg.HapticFeedback?.notificationOccurred('success');
+}
+
+function dailyBonus(){
+const today=new Date().toDateString();
+if(bonusDate===today)return;
+coins+=200;
+bonusDate=today;
+localStorage.setItem('pd_bonus',bonusDate);
+save();
+tg.showAlert('Бонус получен! +200 монет 🪙');
+}
+
+function showInfo(){
+tg.showAlert('Открывай кейсы за виртуальные монеты. Монеты и мемы не имеют денежной стоимости. Реальных ставок и выплат нет.');
+}
+
+function resetGame(){
+tg.showConfirm('Сбросить игровой прогресс?',yes=>{
+if(!yes)return;
+coins=1000;opened=0;collected=0;last='Пока нет';bonusDate='';
+localStorage.removeItem('pd_bonus');
+save();
+document.getElementById('result').style.display='none';
+});
+}
+
+render();
+</script>
+</body>
+</html>
